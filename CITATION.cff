@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "Please cite the corrected preprint and identify the version consulted."
+title: "On Gröchenig's Problem 4.12: Failure and Central-Dominance Repair of Beurling-Density Variation Diminution for Gaussian Shifts"
+type: article
+authors:
+  - family-names: Senke
+    given-names: Alexanja
+    affiliation: Independent researcher
+    orcid: "https://orcid.org/0009-0005-7785-9846"
+version: "2.2"
+repository-code: "https://github.com/interlink-Bridge/groechenig-problem-4-12-gaussian-density"
+keywords:
+  - total positivity
+  - Gaussian shifts
+  - Beurling density
+  - variation diminution
+  - shift-invariant spaces
+  - real zeros

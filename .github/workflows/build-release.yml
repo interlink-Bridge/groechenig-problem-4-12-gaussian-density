@@ -1,0 +1,47 @@
+name: Build and archive corrected preprint
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install LaTeX
+        run: sudo apt-get update && sudo apt-get install -y latexmk texlive-latex-base texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended poppler-utils zip
+      - name: Compile separate PDF
+        run: |
+          make pdf
+          pdfinfo build/main.pdf
+          if grep -E 'LaTeX Warning: (Citation|Reference)|There were undefined references' build/main.log; then exit 1; fi
+      - name: Check original blobs and assemble archive
+        run: |
+          test "$(git hash-object paper/main.pdf)" = 4defea55d93cd4d4efe395c6b3b3cb933e434bcc
+          test "$(git hash-object paper/main.tex)" = 50c08e96f7abed4e3ef16c7d7213bd1c1fa6538d
+          mkdir -p dist/package
+          cp README.md CITATION.cff LICENSE.txt Makefile CONTRIBUTING.md RELEASE_NOTES_v2.2.md ZENODO_METADATA.md dist/package/
+          cp -r paper verification dist/package/
+          cp paper/main.pdf dist/main.pdf
+          cd dist/package
+          find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          zip -qr ../problem-4.12-preprint-v2.2.zip .
+          unzip -t ../problem-4.12-preprint-v2.2.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: preprint-v2.2-build
+          path: |
+            build/main.pdf
+            dist/
+      - name: Publish archive once
+        env:
+          GH_${{ github.token }}: TOKEN
+        run: |
+          if gh release view preprint-v2.2 >/dev/null 2>&1; then
+            echo "Existing release preserved."
+          else
+            gh release create preprint-v2.2 dist/main.pdf dist/problem-4.12-preprint-v2.2.zip dist/package/SHA256SUMS.txt --title "Corrected preprint v2.2" --notes-file RELEASE_NOTES_v2.2.md --target "$GITHUB_SHA"
+          fi
